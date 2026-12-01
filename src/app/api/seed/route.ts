@@ -1,4 +1,8 @@
 import { NextResponse } from 'next/server';
+import {
+  readJsonBody,
+  validateEmptyObjectBody,
+} from '@/lib/api-validation';
 import { supabase } from '@/lib/supabase';
 import type { Complaint } from '@/types';
 
@@ -247,7 +251,23 @@ const DEMO_COMPLAINTS: SeedComplaintInput[] = [
  * Resets existing demo rows and inserts 15 realistic Madhya Pradesh civic
  * complaints so the dashboard and AI clustering pipeline start cleanly.
  */
-export async function POST() {
+export async function POST(request: Request) {
+  const parsedBody = await readJsonBody(request, 1024);
+  if (!parsedBody.ok) {
+    return NextResponse.json(
+      { success: false, error: parsedBody.error },
+      { status: parsedBody.status }
+    );
+  }
+
+  const bodyError = validateEmptyObjectBody(parsedBody.value);
+  if (bodyError) {
+    return NextResponse.json(
+      { success: false, error: bodyError },
+      { status: 400 }
+    );
+  }
+
   try {
     // Delete complaints before clusters to respect any cluster_id foreign key.
     const { error: deleteComplaintsError } = await supabase

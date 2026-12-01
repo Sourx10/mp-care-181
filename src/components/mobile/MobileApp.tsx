@@ -40,6 +40,7 @@ interface MobileAppProps {
 
 type MobileTab = 'lodge' | 'officer' | 'verify';
 type DistrictName = 'Bhopal' | 'Indore' | 'Gwalior' | 'Jabalpur';
+const MAX_FIX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -414,6 +415,13 @@ export default function MobileApp({
     file: File | undefined
   ) {
     if (!file) return;
+    if (file.size > MAX_FIX_IMAGE_BYTES) {
+      setToast({
+        type: 'error',
+        message: 'Proof photos must be 4 MB or smaller.',
+      });
+      return;
+    }
     try {
       const base64 = await readFileAsBase64(file);
       setSelectedImages((prev) => ({ ...prev, [complaintId]: base64 }));
@@ -595,24 +603,28 @@ export default function MobileApp({
               className="space-y-3.5"
             >
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="citizen-name" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Citizen Name
                 </label>
                 <input
+                  id="citizen-name"
                   type="text"
                   value={citizenName}
                   onChange={(e) => setCitizenName(e.target.value)}
                   placeholder="e.g., Rajesh Verma"
+                  autoComplete="name"
+                  required
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="citizen-district" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     District
                   </label>
                   <select
+                    id="citizen-district"
                     value={district}
                     onChange={(e) =>
                       handleDistrictChange(e.target.value as DistrictName)
@@ -630,10 +642,11 @@ export default function MobileApp({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="citizen-department" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Department
                   </label>
                   <select
+                    id="citizen-department"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
@@ -648,14 +661,16 @@ export default function MobileApp({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="citizen-ward" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Ward / Area
                 </label>
                 <input
+                  id="citizen-ward"
                   type="text"
                   value={wardArea}
                   onChange={(e) => setWardArea(e.target.value)}
                   placeholder="e.g., MP Nagar"
+                  required
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -730,7 +745,7 @@ export default function MobileApp({
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="complaint-description" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Complaint Description (Hindi / Hinglish)
                   </label>
                   <button
@@ -758,10 +773,12 @@ export default function MobileApp({
                 </div>
 
                 <textarea
+                  id="complaint-description"
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Apni samasya likhein ya Speak button dabayein (e.g., MP Nagar mein transformer spark ho raha hai)..."
+                  required
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
               </div>
@@ -855,8 +872,8 @@ export default function MobileApp({
                           {preview ? 'Change Proof Photo' : 'Upload Fix Photo'}
                           <input
                             type="file"
-                            accept="image/*"
-                            className="hidden"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            className="sr-only"
                             onChange={(e) =>
                               handleSelectProofImage(
                                 complaint.id,

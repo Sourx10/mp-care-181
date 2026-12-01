@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { parseBase64Image, verifyFixWithVision } from '@/lib/gemini';
+import {
+  isJsonRecord,
+  readJsonBody,
+  sanitizeInputText,
+} from '@/lib/api-validation';
 import { supabase } from '@/lib/supabase';
 import type { Complaint } from '@/types';
 
@@ -11,27 +16,100 @@ interface VerifyFixBody {
   citizenAction?: unknown;
 }
 
+const MAX_VERIFY_BODY_BYTES = 6 * 1024 * 1024;
+const COMPLAINT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ALLOWED_BODY_KEYS = new Set([
+  'complaintId',
+  'imageBase64',
+  'citizenAction',
+]);
+
 /**
  * Handles field-officer proof image verification via Gemini Vision and citizen
  * fix confirmation to close resolved complaints.
  */
 export async function POST(request: Request) {
-  let body: VerifyFixBody;
-  try {
-    body = (await request.json()) as VerifyFixBody;
-  } catch {
+  const parsedBody = await readJsonBody(request, MAX_VERIFY_BODY_BYTES);
+  if (!parsedBody.ok) {
     return NextResponse.json(
-      { success: false, error: 'Invalid JSON request body.' },
+      { success: false, error: parsedBody.error },
+      { status: parsedBody.status }
+    );
+  }
+
+  if (!isJsonRecord(parsedBody.value)) {
+    return NextResponse.json(
+      { success: false, error: 'Request body must be a JSON object.' },
+      { status: 400 }
+    );
+  }
+
+  const body = parsedBody.value as VerifyFixBody;
+  const hasUnknownKey = Object.keys(body).some(
+    (key) => !ALLOWED_BODY_KEYS.has(key)
+  );
+  if (hasUnknownKey) {
+    return NextResponse.json(
+      { success: false, error: 'Request body contains unsupported fields.' },
       { status: 400 }
     );
   }
 
   const complaintId =
-    typeof body.complaintId === 'string' ? body.complaintId.trim() : '';
+    typeof body.complaintId === 'string'
+      ? sanitizeInputText(body.complaintId, 64)
+      : '';
 
   if (!complaintId) {
     return NextResponse.json(
       { success: false, error: 'complaintId is required.' },
+      { status: 400 }
+    );
+  }
+
+  if (!COMPLAINT_ID_PATTERN.test(complaintId)) {
+    return NextResponse.json(
+      { success: false, error: 'complaintId must be a valid UUID.' },
+      { status: 400 }
+    );
+  }
+
+  if (
+    body.imageBase64 !== undefined &&
+    (typeof body.imageBase64 !== 'string' || body.citizenAction !== undefined)
+  ) {
+    return NextResponse.json(
+      { success: false, error: 'Provide only one valid verification action.' },
+      { status: 400 }
+    );
+  }
+
+  if (
+    body.citizenAction !== undefined &&
+    body.citizenAction !== 'confirm'
+  ) {
+    return NextResponse.json(
+      { success: false, error: 'citizenAction must be "confirm".' },
+      { status: 400 }
+    );
+  }
+
+  if (
+    body.imageBase64 === undefined &&
+    body.citizenAction !== 'confirm'
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Provide either imageBase64 or citizenAction: "confirm".',
+      },
+      { status: 400 }
+    );
+  }
+
+  if (typeof body.imageBase64 === 'string' && !body.imageBase64.trim()) {
+    return NextResponse.json(
+      { success: false, error: 'imageBase64 must not be empty.' },
       { status: 400 }
     );
   }
@@ -61,7 +139,9 @@ export async function POST(request: Request) {
 
     const existing = existingRow as Complaint;
     const imageBase64 =
-      typeof body.imageBase64 === 'string' ? body.imageBase64.trim() : '';
+      typeof body.imageBase64 === 'string'
+        ? sanitizeInputText(body.imageBase64, MAX_VERIFY_BODY_BYTES)
+        : '';
 
     if (imageBase64) {
       let parsedImage;
@@ -128,7 +208,7 @@ export async function POST(request: Request) {
       });
     }
 
-    if (body.citizenAction === 'confirm') {
+    if (body.citizenAction === 'confirm' && !imageBase64) {
       const nextCount = (existing.citizen_verified_count ?? 0) + 1;
 
       const { data: updatedRow, error: updateError } = await supabase
@@ -160,10 +240,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      {
-        success: false,
-        error: 'Provide either imageBase64 or citizenAction: "confirm".',
-      },
+      { success: false, error: 'A valid verification action is required.' },
       { status: 400 }
     );
   } catch (error) {

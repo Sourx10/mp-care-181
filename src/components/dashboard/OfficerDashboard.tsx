@@ -34,6 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { maskCitizenName } from '@/lib/privacy';
 import type {
   Complaint,
   ComplaintStatus,
@@ -151,14 +152,6 @@ const MP_CITIES: CityAnchor[] = [
   { name: 'Indore', lat: 22.7533, lng: 75.8937 },
   { name: 'Jabalpur', lat: 23.1645, lng: 79.9278 },
 ];
-
-function maskCitizenName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) {
-    return 'C***';
-  }
-  return parts.map((part) => `${part[0]}***`).join(' ');
-}
 
 const URGENCY_STYLES: Record<
   UrgencyLevel,

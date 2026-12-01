@@ -33,6 +33,11 @@ body {
 	font-family: var(--font-inter), sans-serif;
 }
 
+:focus-visible {
+	outline: 2px solid #1a73e8;
+	outline-offset: 2px;
+}
+
 .dot-matrix {
 	background-color: #f8fafc;
 	background-image: radial-gradient(rgb(26 115 232 / 9%) 0.7px, transparent 0.7px);

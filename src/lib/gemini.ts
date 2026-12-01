@@ -146,6 +146,28 @@ export interface ParsedBase64Image {
   dataUrl: string;
 }
 
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+function validateBase64Image(mimeType: string, base64Data: string) {
+  const allowedMimeTypes = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+  ]);
+  if (!allowedMimeTypes.has(mimeType.toLowerCase())) {
+    throw new Error('Image must be JPEG, PNG, WebP, or GIF.');
+  }
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64Data)) {
+    throw new Error('Image base64 payload is malformed.');
+  }
+  const padding = base64Data.endsWith('==') ? 2 : base64Data.endsWith('=') ? 1 : 0;
+  const byteLength = Math.floor((base64Data.length * 3) / 4) - padding;
+  if (byteLength > MAX_IMAGE_BYTES) {
+    throw new Error('Image must be 4 MB or smaller.');
+  }
+}
+
 /**
  * Normalizes either a data URL (`data:image/...;base64,...`) or raw base64 string
  * into MIME type, clean base64 payload, and canonical data URL.
@@ -162,6 +184,7 @@ export function parseBase64Image(imageBase64: string): ParsedBase64Image {
     if (!base64Data) {
       throw new Error('Image base64 payload is empty.');
     }
+    validateBase64Image(mimeType, base64Data);
     return {
       mimeType,
       base64Data,
@@ -175,6 +198,7 @@ export function parseBase64Image(imageBase64: string): ParsedBase64Image {
   }
 
   const mimeType = 'image/jpeg';
+  validateBase64Image(mimeType, base64Data);
   return {
     mimeType,
     base64Data,
