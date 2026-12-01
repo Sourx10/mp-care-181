@@ -6,6 +6,7 @@ import {
   sanitizeInputText,
   validateEmptyObjectBody,
 } from '@/lib/api-validation';
+import { maskPII } from '@/lib/privacy';
 import { supabase } from '@/lib/supabase';
 import type {
   ClusterAnalysisResult,
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
       const complaintsText = group.complaints
         .map(
           (complaint, index) =>
-            `${index + 1}. ${sanitizeInputText(complaint.description, 2000)}`
+            `${index + 1}. ${maskPII(sanitizeInputText(complaint.description, 2000))}`
         )
         .join('\n');
 

@@ -34,7 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { maskCitizenName } from '@/lib/privacy';
+import { maskCitizenName, maskPII } from '@/lib/privacy';
 import type {
   Complaint,
   ComplaintStatus,
@@ -975,7 +975,7 @@ export default function OfficerDashboard({
                               key={complaint.id}
                               className="border-l-2 border-indigo-300 pl-2.5 text-xs leading-relaxed text-slate-700 dark:border-indigo-500 dark:text-slate-300"
                             >
-                              {complaint.description}
+                              {maskPII(complaint.description)}
                             </li>
                           ))}
                         </ul>
@@ -1072,7 +1072,7 @@ export default function OfficerDashboard({
                     </div>
 
                     <p className="mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                      {complaint.description}
+                      {maskPII(complaint.description)}
                     </p>
 
                     {complaint.proof_image_url && (

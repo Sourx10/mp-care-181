@@ -18,7 +18,10 @@ vi.mock('@/lib/gemini', () => ({
 import { POST as seedPost } from '@/app/api/seed/route';
 import { POST as analyzePost } from '@/app/api/analyze/route';
 import { POST as verifyPost } from '@/app/api/verify-fix/route';
-import { verifyFixWithVision } from '@/lib/gemini';
+import {
+  analyzeComplaintsCluster,
+  verifyFixWithVision,
+} from '@/lib/gemini';
 import { supabase } from '@/lib/supabase';
 
 interface DbResult {
@@ -188,6 +191,76 @@ describe('/api/analyze', () => {
 
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({ success: false });
+  });
+
+  it('omits citizen names and masks contact details before Gemini analysis', async () => {
+    const complaints = [
+      {
+        id: 'one',
+        created_at: '2026-01-01T12:00:00.000Z',
+        citizen_name: 'Private Citizen One',
+        district: 'Bhopal',
+        ward_area: 'MP Nagar',
+        department: 'Water Supply',
+        description: 'Leak by 98765 43210, write to citizen@example.in',
+        status: 'Open',
+      },
+      {
+        id: 'two',
+        created_at: '2026-01-02T12:00:00.000Z',
+        citizen_name: 'Private Citizen Two',
+        district: 'bhopal',
+        ward_area: 'mp nagar',
+        department: 'water supply',
+        description: 'Water pressure is low near the main road.',
+        status: 'Open',
+      },
+    ];
+    const analysis = {
+      pattern_summary: 'Repeated water disruption.',
+      root_cause: 'A local pipeline issue.',
+      preventive_action: 'Inspect the affected line.',
+      urgency_level: 'Medium' as const,
+    };
+    const insertedCluster = {
+      id: 'cluster-one',
+      created_at: '2026-01-02T12:00:00.000Z',
+      district: 'Bhopal',
+      ward_area: 'MP Nagar',
+      department: 'Water Supply',
+      complaint_count: 2,
+      ...analysis,
+      officer_feedback: null,
+    };
+
+    vi.mocked(analyzeComplaintsCluster).mockResolvedValue(analysis);
+    supabaseFrom
+      .mockReturnValueOnce(queryChain({ data: complaints, error: null }))
+      .mockReturnValueOnce(
+        queryChain(
+          { data: insertedCluster, error: null },
+          { data: insertedCluster, error: null }
+        )
+      )
+      .mockReturnValueOnce(queryChain({ data: null, error: null }));
+
+    const response = await analyzePost(
+      new Request('http://localhost/api/analyze', { method: 'POST' })
+    );
+    const prompt = vi.mocked(analyzeComplaintsCluster).mock.calls[0]?.[0] ?? '';
+
+    expect(response.status).toBe(200);
+    expect(prompt).not.toContain('Private Citizen');
+    expect(prompt).not.toContain('98765 43210');
+    expect(prompt).not.toContain('citizen@example.in');
+    expect(prompt).toContain('[phone redacted]');
+    expect(prompt).toContain('[email redacted]');
+    expect(await response.json()).toMatchObject({
+      success: true,
+      clustersCreated: 1,
+      complaintsClustered: 2,
+      usedFallback: false,
+    });
   });
 });
 
