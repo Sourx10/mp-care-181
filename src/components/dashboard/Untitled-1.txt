@@ -1,0 +1,120 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { Complaint, RootCauseCluster } from "@/types";
+
+interface MPRealMapProps {
+  complaints: Complaint[];
+  clusters: RootCauseCluster[];
+  selectedDistrict: string;
+}
+
+const DISTRICT_COORDS: Record<string, [number, number]> = {
+  All: [23.4733, 77.9479],
+  Bhopal: [23.2313, 77.4326],
+  Indore: [22.7533, 75.8937],
+  Gwalior: [26.2124, 78.1772],
+  Jabalpur: [23.1686, 79.9339],
+};
+
+function MapController({ center, zoom }: { center: [number, number]; zoom: number }) {
+  const map = useMap();
+  useEffect(() => {
+    map.flyTo(center, zoom, { duration: 1.2 });
+  }, [center, zoom, map]);
+  return null;
+}
+
+export default function MPRealMap({ complaints, clusters, selectedDistrict }: MPRealMapProps) {
+  const center = DISTRICT_COORDS[selectedDistrict] || DISTRICT_COORDS.All;
+  const zoom = selectedDistrict === "All" ? 6 : 12;
+
+  const validComplaints = complaints.filter(
+    (c) => typeof c.latitude === "number" && typeof c.longitude === "number"
+  );
+
+  return (
+    <div className="relative h-[380px] w-full rounded-xl overflow-hidden border border-slate-200 shadow-inner z-0">
+      <MapContainer
+        center={center}
+        zoom={zoom}
+        scrollWheelZoom={false}
+        className="h-full w-full z-0"
+      >
+        <MapController center={center} zoom={zoom} />
+        <TileLayer
+          attribution='&copy; <a href="https://openstreetmap.org">OpenStreetMap</a>'
+          url="https://{s}://{z}/{x}/{y}{r}.png"
+        />
+
+        {validComplaints.map((item) => {
+          const isClustered = Boolean(item.status === "Clustered" || item.cluster_id);
+          const isVerified = item.status === "Verified_Closed";
+          const color = isVerified ? "#16a34a" : isClustered ? "#dc2626" : "#ea580c";
+
+          return (
+            <CircleMarker
+              key={item.id}
+              center={[item.latitude as number, item.longitude as number]}
+              radius={isClustered ? 11 : 8}
+              pathOptions={{
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.45,
+                weight: 2,
+              }}
+            >
+              <Popup>
+                <div className="p-1 min-w-[200px] font-sans">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-1 mb-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      MP181-{item.id.slice(0, 6).toUpperCase()}
+                    </span>
+                    <span
+                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                        isVerified
+                          ? "bg-emerald-100 text-emerald-800"
+                          : isClustered
+                          ? "bg-red-100 text-red-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {item.status.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold text-slate-900">
+                    {item.ward_area}, {item.district}
+                  </p>
+                  <p className="text-[11px] font-medium text-blue-700 mb-1">
+                    Dept: {item.department}
+                  </p>
+                  <p className="text-xs text-slate-600 leading-snug">
+                    &ldquo;{item.description}&rdquo;
+                  </p>
+                </div>
+              </Popup>
+            </CircleMarker>
+          );
+        })}
+      </MapContainer>
+
+      {/* Map Legend Overlay */}
+      <div className="absolute bottom-3 left-3 z-[1000] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg px-3 py-2 shadow-sm text-xs flex items-center gap-4">
+        <div className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
+          <span className="font-medium text-slate-700">Recurring Hotspot ({clusters.length})</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+          <span className="font-medium text-slate-700">Open Ticket</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+          <span className="font-medium text-slate-700">Citizen Verified</span>
+        </div>
+      </div>
+    </div>
+  );
+}

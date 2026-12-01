@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+	--font-sans: var(--font-inter);
+	--font-mono: var(--font-jetbrains-mono);
+	--color-slate-50: #f8f9fa;
+	--color-slate-200: #dadce0;
+	--color-slate-800: #1e293b;
+	--color-slate-900: #111827;
+	--color-slate-950: #0b1120;
+	--color-indigo-50: #e8f0fe;
+	--color-indigo-600: #1a73e8;
+	--color-indigo-700: #1967d2;
+}
+
+:root {
+	color-scheme: light;
+	font-family: var(--font-inter), sans-serif;
+	background: #f8f9fa;
+}
+
+:root.dark {
+	color-scheme: dark;
+	background: #0b1120;
+}
+
+body {
+	min-height: 100vh;
+	background: #f8f9fa;
+	color: #0f172a;
+	font-family: var(--font-inter), sans-serif;
+}
+
+.dot-matrix {
+	background-color: #f8fafc;
+	background-image: radial-gradient(rgb(26 115 232 / 9%) 0.7px, transparent 0.7px);
+	background-size: 18px 18px;
+}
+
+.dark .dot-matrix {
+	background-color: #090d16;
+	background-image: radial-gradient(rgb(147 197 253 / 10%) 0.7px, transparent 0.7px);
+}
+
+.mp-accent-strip {
+	background: linear-gradient(90deg, #ff9933 0%, #ff9933 32%, #fff 47%, #1a73e8 70%, #138808 100%);
+}
+
+.civic-card {
+	transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.civic-card:hover {
+	border-color: rgb(26 115 232 / 35%);
+	box-shadow: 0 10px 24px rgb(26 115 232 / 9%);
+}
+
+.dark .civic-card:hover {
+	border-color: rgb(96 165 250 / 36%);
+	box-shadow: 0 10px 28px rgb(0 0 0 / 28%), 0 0 18px rgb(59 130 246 / 9%);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-heading {
+	font-family: var(--font-plus-jakarta), sans-serif;
+}
+
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}
+
+.mp-location-marker {
+	border: 0;
+	background: transparent;
+}
+
+.mp-map-pin {
+	position: relative;
+	display: block;
+	width: 25px;
+	height: 25px;
+	border: 2px solid #fff;
+	border-radius: 50% 50% 50% 0;
+	background: #1a73e8;
+	box-shadow: 0 2px 6px rgb(15 23 42 / 35%);
+	transform: rotate(-45deg);
+}
+
+.mp-map-pin::after {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: #fff;
+	content: "";
+}
+
+.real-map-marker {
+	border: 0;
+	background: transparent;
+}
+
+.real-map-pin {
+	position: relative;
+	display: block;
+	width: 25px;
+	height: 25px;
+	border: 3px solid #fff;
+	border-radius: 50% 50% 50% 0;
+	box-shadow: 0 2px 7px rgb(15 23 42 / 50%);
+	transform: rotate(-45deg);
+}
+
+.real-map-pin::after {
+	position: absolute;
+	top: 7px;
+	left: 7px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #fff;
+	content: "";
+}
+
+.real-map-pin.is-open {
+	background: #1a73e8;
+}
+
+.real-map-pin.is-clustered {
+	background: #dc2626;
+}
+
+.real-map-pin.is-pending {
+	background: #d97706;
+}
+
+.real-map-pin.is-verified {
+	background: #059669;
+}
+
+.leaflet-container {
+	font: inherit;
+}
+
+.leaflet-control-attribution {
+	font-size: 9px !important;
+}
+
+.dark body {
+	background: #0b1120;
+	color: #f1f5f9;
+}
+
+@media print {
+	body * {
+		visibility: hidden !important;
+	}
+
+	.work-order-print,
+	.work-order-print * {
+		visibility: visible !important;
+	}
+
+	.work-order-print {
+		position: absolute !important;
+		inset: 0 auto auto 0 !important;
+		width: 100% !important;
+		max-width: none !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		color: #111827 !important;
+		background: white !important;
+	}
+
+	.no-print {
+		display: none !important;
+	}
+}
